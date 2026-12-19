@@ -23,6 +23,7 @@ const getCookie = (req, name) => ((req.headers.cookie || '').split(/;\s*/).find(
 const authed = (req) => getCookie(req, 'iap') === SESSION;
 
 app.post('/api/login', (req, res) => {
+  if (!cfg.appPassword) return res.status(503).json({ error: 'Render → Environment में APP_PASSWORD set करो, फिर login करो' });
   const ok = req.body && typeof req.body.password === 'string' &&
     crypto.timingSafeEqual(crypto.createHash('sha256').update(req.body.password).digest(), crypto.createHash('sha256').update(cfg.appPassword).digest());
   if (!ok) return res.status(401).json({ error: 'गलत password' });
@@ -78,7 +79,7 @@ app.get('/api/state', wrap(async (req, res) => {
     videos: videos.map(present), settings: safe, stats, logs, lastTick: sched.lastTick(),
     system: {
       db: db.mode(), storage: storage.mode, ffmpeg: storage.hasFfmpeg, claude: ai.hasKey(), claudeModel: ai.modelName(),
-      stt: ai.hasStt(), instagram: ig.isConfigured(s), dryRun: cfg.dryRun, tz: cfg.tz, cronKey: !!cfg.cronKey, publicUrl: cfg.publicUrl,
+      stt: ai.hasStt(), instagram: ig.isConfigured(s), dryRun: cfg.dryRun, tz: cfg.tz, cronKey: !!cfg.cronKey, publicUrl: cfg.publicUrl, pingUrl: cfg.cronKey ? `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}/api/tick?key=${cfg.cronKey}` : '',
     },
   });
 }));

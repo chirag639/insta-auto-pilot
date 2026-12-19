@@ -16,13 +16,15 @@ const cloudinary = {
   folder: env.CLOUDINARY_FOLDER || 'insta-autopilot',
 };
 
-const appPassword = env.APP_PASSWORD || 'admin123';
+const appPassword = env.APP_PASSWORD || '';
+const secret = env.SESSION_SECRET || crypto.createHash('sha256').update('iap:' + appPassword + ':' + (env.MONGODB_URI || '')).digest('hex');
 
 module.exports = {
   port: Number(env.PORT) || 3000,
   appPassword,
-  secret: env.SESSION_SECRET || crypto.createHash('sha256').update('iap:' + appPassword).digest('hex'),
-  cronKey: env.CRON_KEY || '',
+  secret,
+  // ping key for /api/tick — auto-derived if CRON_KEY not set (shown in dashboard → Settings → System)
+  cronKey: env.CRON_KEY || (appPassword ? crypto.createHmac('sha256', secret).update('cron').digest('hex').slice(0, 20) : ''),
   mongoUri: env.MONGODB_URI || '',
   dataDir: env.DATA_DIR || path.join(__dirname, '..', 'data'),
   publicUrl: (env.PUBLIC_URL || '').replace(/\/$/, ''),

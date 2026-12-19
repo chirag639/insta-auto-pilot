@@ -110,7 +110,7 @@ function renderHealth() {
     chip(!!S.lastTick, 'Scheduler: ' + (S.lastTick ? fmtTime(S.lastTick) : '—')),
   ].join('');
   $('#health').innerHTML = html;
-  $('#sysInfo').innerHTML = html + chip(y.cronKey, y.cronKey ? 'External cron key set' : 'CRON_KEY नहीं', !y.cronKey);
+  $('#sysInfo').innerHTML = html + (y.pingUrl ? `<div style="width:100%;margin-top:6px"><label class="lbl">cron-job.org में ये URL डालो (हर 5 min):</label><input readonly value="${esc(y.pingUrl)}" onclick="this.select()"></div>` : '');
 }
 
 // ---------------- queue ----------------
