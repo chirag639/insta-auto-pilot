@@ -103,8 +103,8 @@ function renderHealth() {
   const y = S.system;
   const html = [
     chip(y.instagram, y.instagram ? 'Instagram connected' : 'Instagram token नहीं'),
-    chip(y.claude, y.claude ? 'Claude: ' + y.claudeModel : 'Claude key नहीं (basic captions)', !y.claude),
-    chip(y.stt, y.stt ? 'Voiceover पढ़ रहा (ElevenLabs)' : 'Voiceover off', !y.stt),
+    chip(y.claude, y.claude ? 'AI: ' + y.claudeModel : 'AI key नहीं (basic captions)', !y.claude),
+    chip(y.stt, y.stt ? 'Voiceover भी सुन रहा' : 'Voiceover off', !y.stt),
     chip(y.storage === 'cloudinary' || y.publicUrl, 'Storage: ' + y.storage, y.storage === 'local' && !y.publicUrl),
     chip(y.db === 'mongo', 'DB: ' + y.db, y.db !== 'mongo'),
     chip(!!S.lastTick, 'Scheduler: ' + (S.lastTick ? fmtTime(S.lastTick) : '—')),

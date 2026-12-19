@@ -30,6 +30,9 @@ module.exports = {
   cloudinary,
   anthropicKey: env.ANTHROPIC_API_KEY || '',
   claudeModel: env.CLAUDE_MODEL || 'claude-sonnet-5-5',
+  groqKey: env.GROQ_API_KEY || '',
+  groqModel: env.GROQ_MODEL || 'qwen/qwen3.6-27b',
+  groqSttModel: env.GROQ_STT_MODEL || 'whisper-large-v3-turbo',
   elevenKey: env.ELEVENLABS_API_KEY || '',
   sttModel: env.ELEVENLABS_STT_MODEL || 'scribe_v1',
   ig: {

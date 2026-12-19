@@ -77,7 +77,7 @@ app.get('/api/state', wrap(async (req, res) => {
   res.json({
     videos: videos.map(present), settings: safe, stats, logs, lastTick: sched.lastTick(),
     system: {
-      db: db.mode(), storage: storage.mode, ffmpeg: storage.hasFfmpeg, claude: ai.hasKey(), claudeModel: cfg.claudeModel,
+      db: db.mode(), storage: storage.mode, ffmpeg: storage.hasFfmpeg, claude: ai.hasKey(), claudeModel: ai.modelName(),
       stt: ai.hasStt(), instagram: ig.isConfigured(s), dryRun: cfg.dryRun, tz: cfg.tz, cronKey: !!cfg.cronKey, publicUrl: cfg.publicUrl,
     },
   });

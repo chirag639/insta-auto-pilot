@@ -3,8 +3,13 @@ const fs = require('fs');
 const cfg = require('./config');
 const storage = require('./storage');
 
+// Provider: Claude (paid) if ANTHROPIC_API_KEY, otherwise Groq (free plan) if GROQ_API_KEY.
+const provider = () => (cfg.anthropicKey ? 'claude' : cfg.groqKey ? 'groq' : null);
+const maxFrames = () => (provider() === 'groq' ? 3 : 6);
+
 async function claude({ system, content, maxTokens = 1500 }) {
-  if (!cfg.anthropicKey) throw new Error('ANTHROPIC_API_KEY set नहीं है');
+  if (provider() === 'groq') return groq({ system, content, maxTokens });
+  if (!cfg.anthropicKey) throw new Error('AI key set नहीं है (GROQ_API_KEY या ANTHROPIC_API_KEY)');
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': cfg.anthropicKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
@@ -15,6 +20,29 @@ async function claude({ system, content, maxTokens = 1500 }) {
   return (j.content || []).map((c) => c.text || '').join('');
 }
 
+async function groq({ system, content, maxTokens }) {
+  const parts = content.map((b) => {
+    if (b.type === 'text') return { type: 'text', text: b.text };
+    const url = b.source.type === 'url' ? b.source.url : `data:${b.source.media_type};base64,${b.source.data}`;
+    return { type: 'image_url', image_url: { url } };
+  });
+  const call = async (extra) => {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + cfg.groqKey, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: cfg.groqModel, max_completion_tokens: maxTokens + 800, temperature: 0.7, ...extra,
+        messages: [{ role: 'system', content: system }, { role: 'user', content: parts }] }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok, j, status: r.status };
+  };
+  let res = await call({ reasoning_effort: 'none' });
+  if (!res.ok && res.status === 400) res = await call({});
+  if (!res.ok) throw new Error('Groq: ' + ((res.j.error && res.j.error.message) || res.status));
+  const text = (res.j.choices && res.j.choices[0] && res.j.choices[0].message.content) || '';
+  return text.replace(/<think>[\s\S]*?<\/think>/g, '');
+}
+
 function parseJson(text) {
   const m = /\{[\s\S]*\}/.exec(text);
   if (!m) throw new Error('Claude ने JSON नहीं लौटाया');
@@ -22,17 +50,31 @@ function parseJson(text) {
 }
 
 async function transcribe(v) {
-  if (!cfg.elevenKey) return '';
+  if (!cfg.elevenKey && !cfg.groqKey) return '';
   const src = await storage.audioSource(v).catch(() => null);
   if (!src) return '';
+  let audio;
+  if (src.url) {
+    const r = await fetch(src.url);
+    if (!r.ok) return '';
+    audio = new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' });
+  } else {
+    audio = new Blob([fs.readFileSync(src.file)], { type: 'audio/mpeg' });
+    fs.rmSync(src.file, { force: true });
+  }
   const fd = new FormData();
-  fd.append('model_id', cfg.sttModel);
-  if (src.url) fd.append('cloud_storage_url', src.url);
-  else fd.append('file', new Blob([fs.readFileSync(src.file)], { type: 'audio/mpeg' }), 'audio.mp3');
-  const r = await fetch('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': cfg.elevenKey }, body: fd });
-  if (src.file) fs.rmSync(src.file, { force: true });
+  fd.append('file', audio, 'audio.mp3');
+  let r;
+  if (cfg.elevenKey) {
+    fd.append('model_id', cfg.sttModel);
+    r = await fetch('https://api.elevenlabs.io/v1/speech-to-text', { method: 'POST', headers: { 'xi-api-key': cfg.elevenKey }, body: fd });
+  } else {
+    fd.append('model', cfg.groqSttModel);
+    fd.append('response_format', 'json');
+    r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { authorization: 'Bearer ' + cfg.groqKey }, body: fd });
+  }
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('ElevenLabs STT: ' + JSON.stringify(j.detail || j).slice(0, 200));
+  if (!r.ok) throw new Error('Speech-to-text: ' + JSON.stringify(j.detail || j.error || j).slice(0, 200));
   return (j.text || '').trim().slice(0, 3000);
 }
 
@@ -59,11 +101,11 @@ function fallbackCaption(v, s) {
 }
 
 async function generateCaption(v, s, ctx = {}) {
-  if (!cfg.anthropicKey) return fallbackCaption(v, s);
+  if (!provider()) return fallbackCaption(v, s);
 
   let transcript = '';
   try { transcript = await transcribe(v); } catch (e) { ctx.warn && ctx.warn(e.message); }
-  const frames = await storage.frameBlocks(v, 6).catch(() => []);
+  const frames = await storage.frameBlocks(v, maxFrames()).catch(() => []);
 
   const system = `You are the head of content for the Instagram account @${s.igUsername || 'the creator'}.
 You write captions that make Reels go viral and get comments, in the creator's own voice.
@@ -133,4 +175,4 @@ Return ONLY JSON:
   return parseJson(await claude({ system, content: [{ type: 'text', text }], maxTokens: 1500 }));
 }
 
-module.exports = { generateCaption, composeCaption, analyzeAccount, hasKey: () => !!cfg.anthropicKey, hasStt: () => !!cfg.elevenKey };
+module.exports = { generateCaption, composeCaption, analyzeAccount, provider, hasKey: () => !!provider(), hasStt: () => !!(cfg.elevenKey || cfg.groqKey), modelName: () => (provider() === 'groq' ? 'Groq ' + cfg.groqModel : provider() === 'claude' ? 'Claude ' + cfg.claudeModel : '') };

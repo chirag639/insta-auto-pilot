@@ -1,13 +1,13 @@
 # 🚀 Insta AutoPilot
 
-Bulk में videos डालो → **Claude हर video देखकर title, caption, hashtags लिखता है** → app खुद **1–2 घंटे के random gap** पर Instagram Reels post करता रहता है।
+Bulk में videos डालो → **AI (Groq free / Claude) हर video देखकर title, caption, hashtags लिखता है** → app खुद **1–2 घंटे के random gap** पर Instagram Reels post करता रहता है।
 
 ## क्या-क्या करता है
 
 | Feature | कैसे |
 |---|---|
 | Bulk upload | एक साथ 50+ videos, phone से भी (drag-drop / gallery से चुनो) |
-| AI caption | Claude video के 6 frames देखता है (+ ElevenLabs key हो तो voiceover भी सुनता है) → hook, caption, सवाल, CTA, 12 hashtags |
+| AI caption | AI video के frames देखता है + voiceover सुनता है → hook, caption, सवाल, CTA, 12 hashtags |
 | Smart schedule | हर post के बीच min–max के बीच random gap (default 60–120 min), सिर्फ़ posting window में (default 8 AM – 11:30 PM IST), दिन की max limit |
 | Auto post | Instagram Graph API से Reel publish, फेल हुआ तो 15 min बाद 3 बार retry |
 | Control | Pause/Live, caption edit, खुद का time pin करना, ↑↓ order, "अभी post", AI से दोबारा लिखवाना, Review mode |
@@ -37,11 +37,12 @@ Free plan में एक video **100MB** तक। Reels आमतौर प�
 ### 3) MongoDB Atlas
 जो आपके पास पहले से है, उसमें नया connection string (`mongodb+srv://...`) ले लो। Database अपने-आप `insta_autopilot` बनेगा।
 
-### 4) Claude API key
-[console.anthropic.com](https://console.anthropic.com) → API Keys → नई key। (एक caption का खर्च लगभग ₹2–3)
+### 4) AI key — FREE (Groq)
+[console.groq.com](https://console.groq.com) → Google से login → **API Keys → Create** → `GROQ_API_KEY` में डालो।
+Groq free में video के frames देखकर caption लिखता है **और voiceover भी सुनता है** (Whisper)। कोई पैसा नहीं।
 
-### 5) (Optional) ElevenLabs key
-डालोगे तो Claude video की **आवाज़/voiceover** भी पढ़कर caption लिखेगा — बेहतर captions।
+### 5) (Optional, paid) Claude
+`ANTHROPIC_API_KEY` डालोगे तो Groq की जगह Claude captions लिखेगा (~₹2–3 per caption)।
 
 ### 6) Render पर deploy
 1. ये पूरा folder अपने GitHub पर नया repo बनाकर upload करो (जैसे `insta-autopilot`)।

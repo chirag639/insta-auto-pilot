@@ -70,7 +70,7 @@ async function localFramesBase64(file, duration, n) {
 }
 
 function spread(duration, n) {
-  const pts = [0.04, 0.2, 0.38, 0.56, 0.74, 0.92].slice(0, n);
+  const pts = n <= 3 ? [0.1, 0.45, 0.8] : [0.04, 0.2, 0.38, 0.56, 0.74, 0.92].slice(0, n);
   return pts.map((p) => Math.max(0.3, Math.min(duration - 0.3, duration * p)));
 }
 
