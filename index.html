@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0a12" />
+<title>Insta AutoPilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<!-- LOGIN -->
+<div id="login" class="login hidden">
+  <div class="login-card glass">
+    <div class="logo big"><span class="logo-mark"></span><div><b>Insta AutoPilot</b><small>Bulk Reels • AI Captions • Auto Post</small></div></div>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" />
+    <button class="btn primary wide" id="loginBtn">Login</button>
+    <p class="muted center" id="loginErr"></p>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="logo"><span class="logo-mark"></span><div><b>Insta AutoPilot</b><small id="acct">—</small></div></div>
+    <div class="top-actions">
+      <span id="dryBadge" class="badge warn hidden">DRY RUN</span>
+      <button id="pauseBtn" class="pill-toggle"><span class="dot"></span><span id="pauseTxt">Live</span></button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="home" class="active"><i>◉</i><span>Home</span></button>
+    <button data-tab="upload"><i>⇪</i><span>Upload</span></button>
+    <button data-tab="queue"><i>☰</i><span>Queue</span><em id="qCount"></em></button>
+    <button data-tab="posted"><i>✓</i><span>Posted</span></button>
+    <button data-tab="analysis"><i>◎</i><span>Analysis</span></button>
+    <button data-tab="settings"><i>⚙</i><span>Settings</span></button>
+  </nav>
+
+  <main>
+    <!-- HOME -->
+    <section id="tab-home" class="tab active">
+      <div class="hero glass" id="hero"></div>
+      <div class="stats" id="stats"></div>
+      <div class="grid2">
+        <div class="glass card">
+          <div class="card-h"><h3>आने वाले Posts</h3><button class="btn ghost sm" data-goto="queue">सब देखें →</button></div>
+          <div id="timeline" class="timeline"></div>
+        </div>
+        <div class="glass card">
+          <div class="card-h"><h3>Live Activity</h3><button class="btn ghost sm" id="tickBtn">⟳ Run now</button></div>
+          <div id="logs" class="logs"></div>
+        </div>
+      </div>
+      <div class="glass card"><div class="card-h"><h3>System</h3></div><div id="health" class="health"></div></div>
+    </section>
+
+    <!-- UPLOAD -->
+    <section id="tab-upload" class="tab">
+      <label class="drop glass" id="drop">
+        <input type="file" id="fileIn" accept="video/*" multiple hidden />
+        <div class="drop-icon">⇪</div>
+        <h2>Videos यहाँ डालो</h2>
+        <p class="muted">एक साथ जितनी चाहो — Claude हर video देखकर title, caption और hashtags लिखेगा, फिर अपने-आप schedule होगी।</p>
+        <span class="btn primary">Videos चुनो</span>
+      </label>
+      <div class="glass card">
+        <label class="lbl">Note (optional) — इस batch के बारे में AI को कुछ बताना है?</label>
+        <textarea id="batchNote" rows="2" placeholder="जैसे: ये सब Doraemon vs Naruto anime fights हैं, Higgsfield से बनी"></textarea>
+      </div>
+      <div id="uploads" class="uploads"></div>
+    </section>
+
+    <!-- QUEUE -->
+    <section id="tab-queue" class="tab">
+      <div class="toolbar">
+        <div class="chips" id="qFilter">
+          <button data-f="active" class="chip on">Active</button>
+          <button data-f="scheduled" class="chip">Scheduled</button>
+          <button data-f="review" class="chip">Review</button>
+          <button data-f="analyzing" class="chip">AI लिख रहा है</button>
+          <button data-f="failed" class="chip">Failed</button>
+        </div>
+        <button class="btn ghost sm" id="replanBtn">⟲ Reschedule all</button>
+      </div>
+      <div id="queue" class="vlist"></div>
+    </section>
+
+    <!-- POSTED -->
+    <section id="tab-posted" class="tab">
+      <div id="posted" class="pgrid"></div>
+    </section>
+
+    <!-- ANALYSIS -->
+    <section id="tab-analysis" class="tab">
+      <div class="toolbar">
+        <h2 class="h">Account Analysis</h2>
+        <div class="row">
+          <button class="btn ghost sm" id="insBtn">⟳ Data लाओ</button>
+          <button class="btn primary sm" id="aiBtn">✦ AI Strategy</button>
+        </div>
+      </div>
+      <div id="insights"></div>
+      <div id="aiOut"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="tab">
+      <div class="glass card">
+        <h3>⏱ Posting Schedule</h3>
+        <div class="form">
+          <div><label class="lbl">कम से कम gap (minutes)</label><input type="number" id="s_minGapMin" min="15" /></div>
+          <div><label class="lbl">ज़्यादा से ज़्यादा gap (minutes)</label><input type="number" id="s_maxGapMin" min="15" /></div>
+          <div><label class="lbl">Posting शुरू (IST)</label><input type="time" id="s_windowStart" /></div>
+          <div><label class="lbl">Posting बंद (IST)</label><input type="time" id="s_windowEnd" /></div>
+          <div><label class="lbl">एक दिन में max posts</label><input type="number" id="s_dailyCap" min="1" max="50" /></div>
+        </div>
+        <div class="switches">
+          <label class="sw"><input type="checkbox" id="s_autoApprove" /><span></span>AI caption बनते ही auto schedule (review नहीं)</label>
+          <label class="sw"><input type="checkbox" id="s_deleteAfterPost" /><span></span>Post होने के बाद video storage से delete</label>
+          <label class="sw"><input type="checkbox" id="s_shareToFeed" /><span></span>Reel को profile grid/feed में भी दिखाओ</label>
+        </div>
+        <p class="muted sm">हर post के बीच min–max के बीच random gap रहता है (जैसे 60–120 = कभी 1 घंटा, कभी 2), ताकि Instagram को natural लगे।</p>
+      </div>
+
+      <div class="glass card">
+        <h3>✍️ Caption Style (Claude)</h3>
+        <div class="form one">
+          <div><label class="lbl">Language</label><input id="s_language" /></div>
+          <div><label class="lbl">Niche / Account किस बारे में है</label><input id="s_niche" /></div>
+          <div><label class="lbl">Voice / Tone</label><textarea id="s_brandVoice" rows="2"></textarea></div>
+          <div><label class="lbl">CTA line (हर caption में)</label><input id="s_cta" /></div>
+          <div><label class="lbl">हमेशा लगने वाले hashtags</label><input id="s_alwaysHashtags" /></div>
+          <div><label class="lbl">कुल hashtags (max 30)</label><input type="number" id="s_hashtagCount" min="3" max="30" /></div>
+        </div>
+      </div>
+      <button class="btn primary wide" id="saveSettings">Settings Save करो</button>
+
+      <div class="glass card">
+        <h3>🔗 Instagram Connect</h3>
+        <p id="igStatus" class="muted" style="margin-bottom:12px"></p>
+        <div class="form one">
+          <div><label class="lbl">Access Token (instagram_business_content_publish permission वाला)</label><input id="igToken" placeholder="IGAA..." autocomplete="off" /></div>
+          <div><label class="lbl">API</label>
+            <select id="igHost"><option value="graph.instagram.com">Instagram Login (IGAA… token) — recommended</option><option value="graph.facebook.com">Facebook Login (EAA… token)</option></select></div>
+          <div><label class="lbl">Instagram User ID (Facebook Login के लिए ज़रूरी)</label><input id="igUserId" placeholder="1784..." /></div>
+        </div>
+        <button class="btn" id="igConnect">Connect / Update</button>
+      </div>
+
+      <div class="glass card">
+        <h3>🧩 System</h3>
+        <div id="sysInfo" class="health"></div>
+        <button class="btn ghost sm" id="logoutBtn">Logout</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- EDIT DRAWER -->
+<div id="modal" class="modal hidden">
+  <div class="sheet glass" id="sheet"></div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
